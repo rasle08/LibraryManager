@@ -6,7 +6,7 @@ public class Book extends LibraryItem implements Borrowable{
     private boolean borrowed;
     private String borrowerName;
 
-    public Book(int id, String title, int year, String genre) {
+    public Book(int id, String title, int year, String author, String genre) {
         super(id, title, year);
         setAuthor(author);
         setGenre(genre);

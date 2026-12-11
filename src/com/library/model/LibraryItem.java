@@ -26,7 +26,7 @@ public abstract class LibraryItem {
 
     public void setTitle(String title) throws IllegalAccessException {
                 if(title == null || title.isBlank()){
-                    throw new IllegalAccessException("Title must not be blank");
+                    throw new IllegalArgumentException("Title must not be blank");
             }
                 this.title = title.trim();
     }
