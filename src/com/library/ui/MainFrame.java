@@ -8,6 +8,8 @@ import com.library.service.Library;
 import javax.swing.*;
 import javax.swing.table.DefaultTableModel;
 import java.awt.*;
+import java.awt.event.MouseAdapter; // Newly added (3rd commit for mainframe)
+import java.awt.event.MouseEvent;   // Newly added (3rd commit for mainframe)
 import java.util.List;
 
 public class MainFrame extends JFrame {
@@ -19,7 +21,6 @@ public class MainFrame extends JFrame {
     private final DefaultTableModel tableModel;
     private final JTable table;
 
-    // decided to update some of the names for better tracking
     private final JTextField titleInputBar;
     private final JTextField authorInputBar;
     private final JTextField yearInputBar;
@@ -36,12 +37,13 @@ public class MainFrame extends JFrame {
         setLayout(new BorderLayout(10, 10));
 
         // North (Search Bar)
-        JPanel northPanel = new JPanel(new BorderLayout(5, 5));
-
-        JPanel formPanel = new JPanel(new GridLayout(2, 4, 8, 8));
-        titleInputBar = new JTextField();
-        authorInputBar = new JTextField();
-        yearInputBar = new JTextField();
+        JPanel northPanel = new JPanel();
+        northPanel.setLayout(new BoxLayout(northPanel, BoxLayout.Y_AXIS));
+        // Changed the format
+        JPanel formPanel = new JPanel(new GridLayout(4, 2, 8, 6));
+        titleInputBar = new JTextField(24);
+        yearInputBar = new JTextField(24);
+        authorInputBar = new JTextField(24);
         genreCombo = new JComboBox<>(GENRES);
 
         formPanel.add(new JLabel("Title:"));
@@ -53,7 +55,10 @@ public class MainFrame extends JFrame {
         formPanel.add(new JLabel("Genre:"));
         formPanel.add(genreCombo);
 
-        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        JPanel formWrapper = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
+        formWrapper.add(formPanel);
+
+        JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT, 10, 4));
         searchBar = new JTextField(20);
         JButton searchButton = new JButton("Search");
         JButton clearButton = new JButton("Clear");
@@ -62,8 +67,8 @@ public class MainFrame extends JFrame {
         searchPanel.add(searchButton);
         searchPanel.add(clearButton);
 
-        northPanel.add(formPanel, BorderLayout.CENTER);
-        northPanel.add(searchPanel, BorderLayout.SOUTH);
+        northPanel.add(formWrapper);
+        northPanel.add(searchPanel);
         add(northPanel, BorderLayout.NORTH);
 
         // Center (Table)
@@ -91,15 +96,40 @@ public class MainFrame extends JFrame {
         buttonPanel.add(borrowReturnButton);
         add(buttonPanel, BorderLayout.SOUTH);
 
-        // added during 2nd commit for mainframe
+        // Event handlers (added during 2nd commit for mainframe)
         addButton.addActionListener(e -> handleAddBook());
         editButton.addActionListener(e -> handleEditBook());
         deleteButton.addActionListener(e -> handleDeleteBook());
 
+        // Newly added during the 3rd commit (Search, clear, and borrow/return listeners)
+        borrowReturnButton.addActionListener(e -> handleBorrowOrReturn());
+        searchButton.addActionListener(e -> refreshTable(library.search(searchBar.getText())));
+        clearButton.addActionListener(e -> {
+            searchBar.setText("");
+            refreshTable(library.getAll());
+        });
+
+        // Newly added during the 3rd commit for MainFrame (Polymorphism on double-click: call getDetail() via LibraryItem reference)
+        table.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (e.getClickCount() == 2) {
+                    LibraryItem item = getSelectedItem();
+                    if (item != null) {
+                        JOptionPane.showMessageDialog(
+                                MainFrame.this,
+                                item.getDetail(),
+                                "Item Details",
+                                JOptionPane.INFORMATION_MESSAGE
+                        );
+                    }
+                }
+            }
+        });
+
         refreshTable(library.getAll());
     }
 
-    // added during 2nd commit for mainframe
     private void handleAddBook() {
         String title = titleInputBar.getText().trim();
         String author = authorInputBar.getText().trim();
@@ -130,7 +160,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // added during 2nd commit for mainframe
     private void handleEditBook() {
         LibraryItem item = getSelectedItem();
         if (item == null) {
@@ -167,7 +196,6 @@ public class MainFrame extends JFrame {
         }
     }
 
-    // added during 2nd commit for mainframe
     private void handleDeleteBook() {
         LibraryItem item = getSelectedItem();
         if (item == null) {
@@ -185,6 +213,36 @@ public class MainFrame extends JFrame {
         if (choice == JOptionPane.YES_OPTION) {
             library.remove(item.getId());
             refreshTable(library.getAll());
+        }
+    }
+
+    // Borrow and Return added during the 3rd commit
+    private void handleBorrowOrReturn() {
+        LibraryItem item = getSelectedItem();
+        if (item == null) {
+            JOptionPane.showMessageDialog(this, "Please select an item.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        if (!(item instanceof Borrowable)) {
+            JOptionPane.showMessageDialog(this, "This item cannot be borrowed.", "Info", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        Borrowable borrowable = (Borrowable) item;
+        try {
+            if (borrowable.isBorrowed()) {
+                borrowable.returnItem();
+                JOptionPane.showMessageDialog(this, "Item returned.");
+            } else {
+                String borrower = JOptionPane.showInputDialog(this, "Enter borrower's name:");
+                if (borrower == null) return;
+                borrowable.borrow(borrower);
+                JOptionPane.showMessageDialog(this, "Item borrowed.");
+            }
+            refreshTable(library.getAll());
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
