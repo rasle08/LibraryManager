@@ -19,11 +19,12 @@ public class MainFrame extends JFrame {
     private final DefaultTableModel tableModel;
     private final JTable table;
 
-    private final JTextField titleField;
-    private final JTextField authorField;
-    private final JTextField yearField;
+    // decided to update some of the names for better tracking
+    private final JTextField titleInputBar;
+    private final JTextField authorInputBar;
+    private final JTextField yearInputBar;
     private final JComboBox<String> genreCombo;
-    private final JTextField searchField;
+    private final JTextField searchBar;
 
     public MainFrame() {
         this.library = new Library();
@@ -34,30 +35,30 @@ public class MainFrame extends JFrame {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setLayout(new BorderLayout(10, 10));
 
-        // North / ang search bar
+        // North (Search Bar)
         JPanel northPanel = new JPanel(new BorderLayout(5, 5));
 
         JPanel formPanel = new JPanel(new GridLayout(2, 4, 8, 8));
-        titleField = new JTextField();
-        authorField = new JTextField();
-        yearField = new JTextField();
+        titleInputBar = new JTextField();
+        authorInputBar = new JTextField();
+        yearInputBar = new JTextField();
         genreCombo = new JComboBox<>(GENRES);
 
         formPanel.add(new JLabel("Title:"));
-        formPanel.add(titleField);
+        formPanel.add(titleInputBar);
         formPanel.add(new JLabel("Author:"));
-        formPanel.add(authorField);
+        formPanel.add(authorInputBar);
         formPanel.add(new JLabel("Year:"));
-        formPanel.add(yearField);
+        formPanel.add(yearInputBar);
         formPanel.add(new JLabel("Genre:"));
         formPanel.add(genreCombo);
 
         JPanel searchPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        searchField = new JTextField(20);
+        searchBar = new JTextField(20);
         JButton searchButton = new JButton("Search");
         JButton clearButton = new JButton("Clear");
         searchPanel.add(new JLabel("Search (Title/Author):"));
-        searchPanel.add(searchField);
+        searchPanel.add(searchBar);
         searchPanel.add(searchButton);
         searchPanel.add(clearButton);
 
@@ -65,7 +66,7 @@ public class MainFrame extends JFrame {
         northPanel.add(searchPanel, BorderLayout.SOUTH);
         add(northPanel, BorderLayout.NORTH);
 
-        // This is for da center
+        // Center (Table)
         String[] columns = {"ID", "Title", "Author", "Year", "Genre", "Status"};
         tableModel = new DefaultTableModel(columns, 0) {
             @Override
@@ -77,9 +78,9 @@ public class MainFrame extends JFrame {
         table.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
         add(new JScrollPane(table), BorderLayout.CENTER);
 
-        // South for da action button
+        // South (Action Buttons)
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
-        JButton addButton = newButton("Add Book");
+        JButton addButton = new JButton("Add Book");
         JButton editButton = new JButton("Edit Selected");
         JButton deleteButton = new JButton("Delete Selected");
         JButton borrowReturnButton = new JButton("Borrow / Return");
@@ -90,11 +91,101 @@ public class MainFrame extends JFrame {
         buttonPanel.add(borrowReturnButton);
         add(buttonPanel, BorderLayout.SOUTH);
 
+        // added during 2nd commit for mainframe
+        addButton.addActionListener(e -> handleAddBook());
+        editButton.addActionListener(e -> handleEditBook());
+        deleteButton.addActionListener(e -> handleDeleteBook());
+
         refreshTable(library.getAll());
     }
 
-    private JButton newButton(String text) {
-        return new JButton(text);
+    // added during 2nd commit for mainframe
+    private void handleAddBook() {
+        String title = titleInputBar.getText().trim();
+        String author = authorInputBar.getText().trim();
+        String yearText = yearInputBar.getText().trim();
+        String genre = (String) genreCombo.getSelectedItem();
+
+        if (title.isEmpty() || author.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Title and author cannot be empty.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        int year;
+        try {
+            year = Integer.parseInt(yearText);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Year must be a whole number.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        try {
+            int id = library.generateId();
+            Book book = new Book(id, title, year, author, genre);
+            library.add(book);
+            refreshTable(library.getAll());
+            clearForm();
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validation Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // added during 2nd commit for mainframe
+    private void handleEditBook() {
+        LibraryItem item = getSelectedItem();
+        if (item == null) {
+            JOptionPane.showMessageDialog(this, "Please select a row first.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        String newTitle = JOptionPane.showInputDialog(this, "New Title:", item.getTitle());
+        if (newTitle == null) return;
+
+        String newYearStr = JOptionPane.showInputDialog(this, "New Year:", item.getYear());
+        if (newYearStr == null) return;
+
+        try {
+            int newYear = Integer.parseInt(newYearStr.trim());
+            item.setTitle(newTitle);
+            item.setYear(newYear);
+
+            if (item instanceof Book) {
+                Book book = (Book) item;
+                String newAuthor = JOptionPane.showInputDialog(this, "New Author:", book.getAuthor());
+                if (newAuthor == null) return;
+                String newGenre = JOptionPane.showInputDialog(this, "New Genre:", book.getGenre());
+                if (newGenre == null) return;
+                book.setAuthor(newAuthor);
+                book.setGenre(newGenre);
+            }
+
+            refreshTable(library.getAll());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Year must be a whole number.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+        } catch (Exception ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    // added during 2nd commit for mainframe
+    private void handleDeleteBook() {
+        LibraryItem item = getSelectedItem();
+        if (item == null) {
+            JOptionPane.showMessageDialog(this, "Please select a row to delete.", "No Selection", JOptionPane.WARNING_MESSAGE);
+            return;
+        }
+
+        int choice = JOptionPane.showConfirmDialog(
+                this,
+                "Delete \"" + item.getTitle() + "\"?",
+                "Confirm Delete",
+                JOptionPane.YES_NO_OPTION
+        );
+
+        if (choice == JOptionPane.YES_OPTION) {
+            library.remove(item.getId());
+            refreshTable(library.getAll());
+        }
     }
 
     private LibraryItem getSelectedItem() {
@@ -143,9 +234,9 @@ public class MainFrame extends JFrame {
     }
 
     private void clearForm() {
-        titleField.setText("");
-        authorField.setText("");
-        yearField.setText("");
+        titleInputBar.setText("");
+        authorInputBar.setText("");
+        yearInputBar.setText("");
         genreCombo.setSelectedIndex(0);
     }
 }
