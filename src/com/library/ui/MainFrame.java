@@ -3,6 +3,7 @@ package com.library.ui;
 import com.library.model.Book;
 import com.library.model.Borrowable;
 import com.library.model.LibraryItem;
+import com.library.model.Magazine;
 import com.library.service.Library;
 
 import javax.swing.*;
@@ -86,11 +87,13 @@ public class MainFrame extends JFrame {
         // South (Action Buttons)
         JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 10, 8));
         JButton addButton = new JButton("Add Book");
+        JButton addMagazineButton = new JButton("Add Magazine");
         JButton editButton = new JButton("Edit Selected");
         JButton deleteButton = new JButton("Delete Selected");
         JButton borrowReturnButton = new JButton("Borrow / Return");
 
         buttonPanel.add(addButton);
+        buttonPanel.add(addMagazineButton);
         buttonPanel.add(editButton);
         buttonPanel.add(deleteButton);
         buttonPanel.add(borrowReturnButton);
@@ -98,6 +101,7 @@ public class MainFrame extends JFrame {
 
         // Event handlers (added during 2nd commit for mainframe)
         addButton.addActionListener(e -> handleAddBook());
+        addMagazineButton.addActionListener(e -> handleAddMagazine());
         editButton.addActionListener(e -> handleEditBook());
         deleteButton.addActionListener(e -> handleDeleteBook());
 
@@ -153,6 +157,48 @@ public class MainFrame extends JFrame {
             int id = library.generateId();
             Book book = new Book(id, title, year, author, genre);
             library.add(book);
+            refreshTable(library.getAll());
+            clearForm();
+        } catch (IllegalArgumentException ex) {
+            JOptionPane.showMessageDialog(this, ex.getMessage(), "Validation Error", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+// Add magazine
+    private void handleAddMagazine() {
+        String title = titleInputBar.getText().trim();
+        String yearText = yearInputBar.getText().trim();
+
+        if (title.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Title cannot be empty.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        int year;
+        try {
+            year = Integer.parseInt(yearText);
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Year must be a whole number.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        String issueText = JOptionPane.showInputDialog(this, "Enter issue number:");
+        if (issueText == null) {
+            return;
+        }
+
+        int issueNumber;
+        try {
+            issueNumber = Integer.parseInt(issueText.trim());
+        } catch (NumberFormatException ex) {
+            JOptionPane.showMessageDialog(this, "Issue number must be a whole number.", "Validation Error", JOptionPane.ERROR_MESSAGE);
+            return;
+        }
+
+        try {
+            int id = library.generateId();
+            Magazine magazine = new Magazine(id, title, year, issueNumber);
+            magazine.setIssueNumber(issueNumber);
+            library.add(magazine);
             refreshTable(library.getAll());
             clearForm();
         } catch (IllegalArgumentException ex) {
